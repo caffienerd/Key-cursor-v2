@@ -93,6 +93,14 @@ class CursorAccessibilityService : AccessibilityService() {
                 PixelFormat.TRANSLUCENT
             )
 
+            // Cover the whole screen, including status bar and camera cutout,
+            // so the drawn cursor and the tap position use the same origin.
+            if (Build.VERSION.SDK_INT >= 30) {
+                params.fitInsetsTypes = 0
+                params.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
+
             windowManager?.addView(overlay, params)
             Log.i(TAG, "KeyCursor overlay attached successfully: ${screenSize.x}x${screenSize.y}")
         } catch (e: Exception) {
