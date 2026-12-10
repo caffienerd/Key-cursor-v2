@@ -21,8 +21,12 @@ class KeyboardInputHandler(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val heldKeys = mutableSetOf<Int>()
     private var isShiftHeld = false
+    private var isDragging = false
     private var holdStartTimeMs: Long = 0L
     private var isTickerRunning = false
+
+    // Speed boost while drag mode is on. Change this number to taste.
+    private val dragMultiplier = 3f
 
     private val tickRunnable = object : Runnable {
         override fun run() {
@@ -55,6 +59,7 @@ class KeyboardInputHandler(
         // 1. Handle Escape key to toggle Active / Dormant mode
         if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                isDragging = false
                 cursorController.toggleActiveMode()
             }
             return true
@@ -99,6 +104,7 @@ class KeyboardInputHandler(
 
             if (isSpaceKey) {
                 if (event.repeatCount == 0) {
+                    isDragging = !isDragging
                     cursorController.toggleDragMode()
                 }
                 return true
@@ -145,8 +151,12 @@ class KeyboardInputHandler(
         val progress = (holdDuration / 650f).coerceIn(0f, 1f)
         val accel = 1f + (settings.acceleration - 1f) * progress
 
-        // Shift multiplier
-        val multiplier = if (isShiftHeld) settings.fastMultiplier else 1f
+        // Drag boost takes priority, otherwise Shift multiplier
+        val multiplier = when {
+            isDragging -> dragMultiplier
+            isShiftHeld -> settings.fastMultiplier
+            else -> 1f
+        }
 
         val step = settings.movementSpeed * accel * multiplier
         cursorController.moveCursor(vx * step, vy * step)
